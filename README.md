@@ -22,13 +22,3 @@ A 2D action RPG set in Oakhaven, a city built on the edge of the Abyss. When you
 | Arsenal and pause | Tab and Esc |
 
 You can remap the controls from **Controls & Keybinds** on the title screen.
-
-## Vercel deployment
-
-Import this repository with the root directory set to the repository root. Choose **Other** as the framework preset and leave the build command blank. Vercel serves `index.html` and the game's assets directly. [Vercel static build settings](https://vercel.com/docs/builds#skipping-the-build-step)
-
-## Desktop development
-
-The [Unity desktop project](unity/README.md) packages the campaign for Windows and macOS and includes SteamPipe build instructions.
-
-Run the gameplay and save tests with `node --test tests/*.mjs`.
