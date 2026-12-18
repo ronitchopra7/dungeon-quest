@@ -1,0 +1,10 @@
+/Library/
+/Temp/
+/Logs/
+/Obj/
+/UserSettings/
+/Builds/
+/Native/.build/
+/Steam/generated/
+/Assets/Plugins/
+/Assets/Plugins.meta

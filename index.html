@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="favicon.svg" />
+  <title>ABYSSAL ASCENT — A Story Action-RPG</title>
+  <link rel="stylesheet" href="styles.css?v=classic33" />
+</head>
+<body>
+  <div id="app">
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Title Screen Overlay -->
+    <div id="titleScreen" class="overlay active">
+      <div class="title-panel">
+        <div class="title-badge">OAKHAVEN  ·  A STORY RPG</div>
+        <h1 class="game-title">ABYSSAL<br /><span>ASCENT</span></h1>
+        <p class="game-subtitle">Three friends. One promise. A city that runs on borrowed light.</p>
+
+        <div class="menu-buttons">
+          <button id="btnNewGame" class="btn btn-primary">NEW GAME</button>
+          <button id="btnContinue" class="btn btn-secondary hidden">
+            CONTINUE <span id="continueMeta" class="btn-meta"></span>
+          </button>
+          <button id="btnCompendium" class="btn btn-ghost">CONTROLS &amp; KEYBINDS</button>
+        </div>
+
+        <div class="title-footer">
+          <button id="listen" class="listen-btn">♫ &nbsp; PLAY MUSIC</button>
+          <label>Music <input type="range" min="0" max="100" class="music-volume" /></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Character Customization Overlay -->
+    <div id="customizeScreen" class="overlay">
+      <div class="modal-card customize-card">
+        <div class="modal-header">
+          <h2>CREATE YOUR PROTAGONIST</h2>
+          <p>Before the fall, who were you?</p>
+        </div>
+
+        <div class="customize-grid">
+          <div class="preview-pane">
+            <canvas id="previewCanvas" width="200" height="200"></canvas>
+            <div id="previewLook" aria-live="polite"></div>
+            <div id="previewName" class="preview-name">Kael</div>
+            <div id="previewTrait" class="preview-trait">Iron-Willed</div>
+          </div>
+
+          <div class="customize-controls">
+            <div class="form-group">
+              <label for="inputName">NAME</label>
+              <input id="inputName" type="text" maxlength="16" value="Kael" placeholder="Enter name..." />
+            </div>
+            <div class="form-group">
+              <label id="genderLabel">CHARACTER</label>
+              <div class="look-buttons" id="gender" role="group" aria-labelledby="genderLabel"></div>
+            </div>
+
+            <div class="look-options">
+              <div class="form-group">
+                <label id="hairStyleLabel">HAIRSTYLE</label>
+                <div class="look-buttons" id="hairStyle" role="group" aria-labelledby="hairStyleLabel"></div>
+              </div>
+              <div class="form-group">
+                <label id="accessoryLabel">ACCESSORY</label>
+                <div class="look-buttons" id="accessory" role="group" aria-labelledby="accessoryLabel"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>CLOAK COLOR</label>
+              <div id="cloakSwatches" class="swatch-row"></div>
+            </div>
+
+            <div class="form-group">
+              <label>HAIR COLOR</label>
+              <div id="hairSwatches" class="swatch-row"></div>
+            </div>
+
+            <div class="form-group">
+              <label>SKIN TONE</label>
+              <div id="skinSwatches" class="swatch-row"></div>
+            </div>
+
+            <div class="form-group">
+              <label>SCARF COLOR</label>
+              <div id="scarfSwatches" class="swatch-row"></div>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+              <label>ORIGIN TRAIT · CHOOSE ONE</label>
+              <div id="traitChoices" class="trait-row"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btnBackToTitle" class="btn btn-ghost">BACK</button>
+          <button id="btnStartAdventure" class="btn btn-primary">CONTINUE</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="openingScreen" class="overlay">
+      <section class="modal-card opening-card" aria-labelledby="openingTitle">
+        <div aria-live="polite">
+          <div class="cc-num" id="openingStep"></div>
+          <h2 id="openingTitle"></h2>
+          <p id="openingText"></p>
+          <p id="openingDetail"></p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="openingBack">BACK</button>
+          <button class="btn btn-ghost" id="openingSkip">SKIP INTRO</button>
+          <button class="btn btn-primary" id="openingNext">NEXT</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top-left">
+        <div class="stat-bar-group">
+          <div class="player-tag">
+            <span id="hudName">Kael</span>
+            <span id="hudLevel" class="lvl-pill">LV 1</span>
+          </div>
+          <div class="bar-wrap hp-wrap">
+            <div id="hpBar" class="bar-fill hp-fill" style="width: 100%"></div>
+            <span id="hpText" class="bar-text">100 / 100</span>
+          </div>
+          <div class="bar-wrap xp-wrap">
+            <div id="xpBar" class="bar-fill xp-fill" style="width: 0%"></div>
+            <span id="xpText" class="bar-text">XP 0 / 50</span>
+          </div>
+        </div>
+        <button class="currency-pill sparks" id="sparkButton" title="Spend Sparks on exclusive powers">◆ <span id="sparkCount">0</span> Sparks <small>OPEN FORGE</small></button>
+        <div class="hud-currencies">
+          <div class="currency-pill gold-pill">
+            <span class="coin-dot"></span>
+            <span id="hudGold">0</span>
+          </div>
+          <div class="currency-pill potion-pill" title="Health potion · 8 second cooldown">
+            <span class="potion-dot"></span>
+            <span id="hudPotions">1</span>
+            <kbd data-keys="{r}">R</kbd>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div id="hudChapter" class="chapter-pill">PROLOGUE · OAKHAVEN</div>
+        <div id="hudObjective" class="objective-text">Walk through Oakhaven and speak with Mara.</div>
+      </div>
+
+      <div id="missionHint" class="hidden"></div>
+      <div class="hud-top-right">
+        <button id="btnMute" class="icon-btn" title="Toggle Sound">AUDIO ON</button>
+        <button id="btnWeaponSwitch" class="icon-btn" title="Switch Weapon (Tab)">ARSENAL</button>
+        <button id="btnPause" class="icon-btn" title="Pause (Esc)">MENU</button>
+      </div>
+
+      <!-- Boss Health Bar -->
+      <div id="bossHud" class="boss-hud hidden">
+        <div id="bossName" class="boss-name">THE OSSUARY WARDEN</div>
+        <div class="bar-wrap boss-wrap">
+          <div id="bossBar" class="bar-fill boss-fill" style="width: 100%"></div>
+        </div>
+        <div id="bossWarning" class="hidden" aria-live="polite"></div>
+        <div id="bossTimer" class="hidden"></div>
+      </div>
+
+      <!-- Bottom Ability & Weapon Bar -->
+      <div class="hud-bottom">
+        <div id="weaponSlot" class="ability-slot weapon-slot">
+          <canvas id="weaponIconCanvas" width="32" height="32"></canvas>
+          <div class="slot-info">
+            <div id="hudWeaponName" class="slot-name">Unarmed</div>
+            <div id="hudWeaponDesc" class="slot-sub" data-keys="Click / {j}">Click / J</div>
+          </div>
+        </div>
+
+        <div id="whirlSlot" class="ability-slot">
+          <div class="slot-key" data-keys="{k}">K</div>
+          <div id="whirlName" class="slot-name">Whirl</div>
+          <meter id="whirlMomentum" min="0" max="5" value="0" aria-label="Whirl charge from weapon hits and perfect dodges"></meter>
+          <div id="whirlCd" class="cd-overlay"></div>
+        </div>
+        <div id="dashSlot" class="ability-slot">
+          <div class="slot-key" data-keys="{dash}">SPACE</div>
+          <div class="slot-name" id="dashName">Dodge</div>
+          <div id="dashCd" class="cd-overlay"></div>
+        </div>
+
+        <div class="ability-slot origin-slot">
+          <div class="slot-key" data-keys="{z}">Z</div>
+          <div class="slot-name" id="sigName"></div>
+          <div id="sigCd" class="cd-overlay"></div>
+        </div>
+        <div id="artSlot" class="ability-slot locked">
+          <div class="slot-key" data-keys="{x}">X</div>
+          <div class="slot-name" id="artName">Chapter 2</div>
+          <div id="artCd" class="cd-overlay"></div>
+        </div>
+        <div id="power1Slot" class="ability-slot locked">
+          <div class="slot-key" data-keys="{q}">Q</div>
+          <div class="slot-name">Void Pulse</div>
+          <div id="power1Cd" class="cd-overlay"></div>
+        </div>
+
+        <div id="power2Slot" class="ability-slot locked">
+          <div class="slot-key" data-keys="{e}">E</div>
+          <div class="slot-name">Chrono-Shatter</div>
+          <div id="power2Cd" class="cd-overlay"></div>
+        </div>
+      </div>
+
+      <!-- Context Interact Prompt -->
+      <div id="interactPrompt" class="interact-prompt hidden">Press <kbd>F</kbd> to Interact</div>
+    </div>
+
+    <!-- Story Dialogue Box -->
+    <div id="dialogueOverlay" class="dialogue-overlay hidden">
+      <div class="dialogue-box">
+        <div class="dialogue-line">
+          <canvas id="dialoguePortrait" class="hidden" width="92" height="92" aria-hidden="true"></canvas>
+          <div class="dialogue-content">
+            <div class="dialogue-speaker-row">
+              <span id="dialogueSpeaker" class="dialogue-speaker">MARA</span>
+              <span id="dialogueRole" class="dialogue-role">Neighbor</span>
+            </div>
+            <p id="dialogueText" class="dialogue-text"></p>
+          </div>
+        </div>
+        <div class="dialogue-footer">
+          <span class="dialogue-hint">Press Space, Enter or click to continue</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chapter Transition Card -->
+    <div id="chapterCard" class="chapter-card hidden">
+      <div class="chapter-card-inner">
+        <div id="chapterCardNum" class="cc-num">CHAPTER I</div>
+        <h2 id="chapterCardTitle" class="cc-title">THE SUNKEN OSSUARY</h2>
+        <div id="chapterCardDepth" class="cc-depth">DEPTH: -900 METERS</div>
+        <p id="chapterCardQuote" class="cc-quote">"Those who fall are meant to stay forgotten."</p>
+      </div>
+    </div>
+
+    <!-- Merchant Shop Modal -->
+    <div id="shopModal" class="overlay">
+      <div class="modal-card shop-card">
+        <div class="modal-header shop-header">
+          <div>
+            <h2 id="shopTitle">MARROW'S SUBTERRANEAN WARES</h2>
+            <p id="shopSubtitle">"Everything down here has a price—mostly teeth, but gold works."</p>
+          </div>
+          <div class="currency-pill sparks">◆ <span id="shopSparks">0</span> Sparks</div>
+          <div class="currency-pill gold-pill large">
+            <span class="coin-dot"></span>
+            <span id="shopGold">0</span>
+          </div>
+        </div>
+        <p id="shopLoadout" class="cc-depth"></p>
+        <div id="shopTabs" aria-label="Shop categories"></div>
+        <div id="shopPayment"></div>
+        <div id="shopItems" class="shop-grid"></div>
+        <div class="modal-actions">
+          <span id="shopReceipt" role="status"></span>
+          <button id="btnCloseShop" class="btn btn-primary">LEAVE SHOP (ESC)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Arsenal / Weapon Switch Modal -->
+    <div id="arsenalModal" class="overlay">
+      <div class="modal-card arsenal-card">
+        <div class="modal-header">
+          <h2>ARSENAL &amp; ABILITIES</h2>
+          <p id="arsenalHint"></p>
+        </div>
+        <section id="techniques"></section>
+        <div id="arsenalList" class="arsenal-grid"></div>
+        <div class="modal-actions">
+          <button id="btnCloseArsenal" class="btn btn-primary">CLOSE (ESC)</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="decisionModal" class="overlay">
+      <section class="modal-card choice-card" role="dialog" aria-modal="true" aria-labelledby="decisionTitle">
+        <div class="cc-num" id="decisionWho"></div>
+        <h2 id="decisionTitle"></h2>
+        <p id="decisionQuestion"></p>
+        <div class="decision-mission">
+          <h3 id="decisionMission"></h3>
+          <p id="decisionGoal"></p>
+        </div>
+        <div id="decisionOptions">
+          <button class="trait-btn"><strong></strong><span></span></button>
+          <button class="trait-btn"><strong></strong><span></span></button>
+        </div>
+        <p class="choice-note">Your answer stays in the city ledger.</p>
+      </section>
+    </div>
+
+    <div id="upgradeModal" class="overlay">
+      <section class="modal-card" role="dialog" aria-labelledby="upgradeTitle" aria-modal="true">
+        <div class="modal-header">
+          <div class="cc-num" id="upgradeLevel"></div>
+          <h2 id="upgradeTitle">Choose your upgrade</h2>
+          <p>Each choice lasts for the rest of your climb.</p>
+        </div>
+        <div class="trait-row" id="upgradeChoices">
+          <button class="trait-btn" data-stat="damage"><strong>+4% hit damage</strong><span id="damagePreview"></span></button>
+          <button class="trait-btn" data-stat="speed"><strong>+9 move speed</strong><span id="speedPreview"></span></button>
+          <button class="trait-btn" data-stat="health"><strong>+10 max HP</strong><span id="healthPreview"></span></button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Pause / Compendium Modal -->
+    <div id="pauseModal" class="overlay">
+      <div class="modal-card pause-card">
+        <div class="modal-header">
+          <h2 id="pauseTitle">PAUSED</h2>
+          <p id="pauseSubtitle">Your progress is automatically saved between rooms.</p>
+        </div>
+        <div id="compendiumContent" class="compendium-content">
+          <section id="storySoFar" class="story-so-far" hidden>
+            <h3>Story so far</h3>
+            <p id="storyRecap"></p>
+            <h4>Current goal</h4>
+            <p id="storyGoal"></p>
+          </section>
+          <details id="ledger">
+            <summary>City ledger · Your decisions</summary>
+            <div id="ledgerEntries"></div>
+          </details>
+          <p>Dash just before an attack lands to set up a counter. Weapon hits and perfect dodges fill the Whirl meter. A full meter boosts Whirl and breaks nearby projectiles.</p>
+          <label class="music-label">Music volume <input type="range" min="0" max="100" class="music-volume" /></label>
+          <label class="effects-label"><input type="checkbox" id="reducedCombatEffects" /> Reduce combat effects</label>
+          <p id="bindingHint" aria-live="polite"></p>
+          <div id="bindings"></div>
+          <p>Arrows also move. Hold left click to aim and attack. Shift also dashes. Esc opens the menu.</p>
+          <button id="resetKeys" class="btn btn-ghost btn-sm">RESET KEYS</button>
+        </div>
+        <div class="modal-actions">
+          <button id="btnResume" class="btn btn-primary">RESUME</button>
+          <button id="btnReturnTitle" class="btn btn-ghost">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over / Victory Modal -->
+    <div id="endModal" class="overlay">
+      <div class="modal-card end-card">
+        <div id="endBadge" class="title-badge">YOU FELL</div>
+        <h2 id="endTitle">CONSUMED BY THE ABYSS</h2>
+        <p id="endText">The dark claims another climber—but the echo of your will refuses to fade.</p>
+        <details id="afterword"><summary>Read the letters that arrived after the hearing</summary><div id="letterList"></div></details>
+        <div id="endStats" class="end-stats"></div>
+        <div class="modal-actions">
+          <button id="btnRetryRoom" class="btn btn-primary">RISE AGAIN</button>
+          <button id="btnEndToTitle" class="btn btn-ghost">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js?v=classic33"></script>
+</body>
+</html>
